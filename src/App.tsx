@@ -4,7 +4,6 @@ import {
   useState,
   type FormEvent,
 } from 'react'
-import { Analytics } from "@vercel/analytics/react"
 import { AnimatePresence, motion } from 'framer-motion'
 import { House, Loader2, Settings } from 'lucide-react'
 import DragSheet from './components/DragSheet'
@@ -379,7 +378,6 @@ function App() {
           error={error}
         />
       </main>
-      <Analytics />
     </div>
   )
 }
