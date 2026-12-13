@@ -1,5 +1,10 @@
-import { GIPHY_MAX_LIMIT, type GiphyHandlerConfig } from './_giphyHandler.js'
-import { DEFAULT_RATE_LIMIT, DEFAULT_RATE_WINDOW_SEC } from './_rateLimit.js'
+import {
+  DEFAULT_KEY_HOURLY_LIMIT,
+  DEFAULT_SHARE_RESERVE,
+  GIPHY_MAX_LIMIT,
+  type GiphyHandlerConfig,
+} from './_giphyHandler.js'
+import { DEFAULT_RATE_LIMIT, DEFAULT_RATE_WINDOW_SEC, DEFAULT_SHARE_RATE_LIMIT } from './_rateLimit.js'
 
 type Env = Record<string, string | undefined>
 
@@ -23,6 +28,15 @@ const parseNonNegative = (value: string | undefined, fallback: number) => {
   return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : fallback
 }
 
+/** a fraction from 0 up to (not including) 1; blank or out of range falls back */
+const parseFraction = (value: string | undefined, fallback: number) => {
+  if (value === undefined || value.trim() === '') {
+    return fallback
+  }
+  const parsed = Number(value)
+  return Number.isFinite(parsed) && parsed >= 0 && parsed < 1 ? parsed : fallback
+}
+
 /** shared by the Vercel function and the Vite dev middleware so both read the same env vars */
 export const giphyConfigFromEnv = (env: Env): GiphyHandlerConfig => ({
   apiKey: env.GIPHY_API_KEY,
@@ -35,4 +49,7 @@ export const giphyConfigFromEnv = (env: Env): GiphyHandlerConfig => ({
     redisUrl: env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL,
     redisToken: env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN,
   },
+  shareRateLimit: parseNonNegative(env.DEFAULT_KEY_SHARE_RATE_LIMIT, DEFAULT_SHARE_RATE_LIMIT),
+  keyHourlyLimit: parseNonNegative(env.GIPHY_KEY_HOURLY_LIMIT, DEFAULT_KEY_HOURLY_LIMIT),
+  shareReserve: parseFraction(env.DEFAULT_KEY_SHARE_RESERVE, DEFAULT_SHARE_RESERVE),
 })

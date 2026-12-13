@@ -2,7 +2,10 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { logMetric } from './_metrics.js'
 import {
   consumeRateLimit,
+  countGlobalBudget,
+  peekGlobalBudget,
   peekRateLimit,
+  type GlobalBudgetConfig,
   type RateLimitConfig,
   type RateLimitResult,
 } from './_rateLimit.js'
@@ -13,6 +16,10 @@ export const GIPHY_MAX_LIMIT = 50
 export const DEFAULT_TREND_LIMIT = GIPHY_MAX_LIMIT
 export const DEFAULT_SEARCH_LIMIT = GIPHY_MAX_LIMIT
 const GIPHY_MAX_OFFSET = 4999
+/** what GIPHY allows a beta key in one hour */
+export const DEFAULT_KEY_HOURLY_LIMIT = 100
+/** part of the keys' hourly calls searches leave for shared links */
+export const DEFAULT_SHARE_RESERVE = 0.2
 
 const clampInt = (value: string | null, min: number, max: number, fallback: number) => {
   const parsed = Number.parseInt(value ?? '', 10)
@@ -66,8 +73,21 @@ export type GiphyHandlerConfig = {
   apiKey: string | undefined
   trendLimit?: number
   searchLimit?: number
-  rateLimit: Omit<RateLimitConfig, 'hashSecret'>
+  rateLimit: Omit<RateLimitConfig, 'hashSecret' | 'bucket'>
+  /** per-client limit, in rateLimit's window, for looking up a shared link's GIF; counted apart from searches */
+  shareRateLimit: number
+  /** what GIPHY allows each default key in one hour (beta keys: 100); 0 turns the hourly budget off */
+  keyHourlyLimit: number
+  /** part of that hour searches leave untouched, so shared links still open once everyone's searches use the rest */
+  shareReserve: number
 }
+
+/**
+ * How many search / trending / dice calls all visitors together get in one hour: the keys' hourly limit minus
+ * the part kept for shared links. 0 (no cap) when the hourly limit is turned off.
+ */
+const searchBudgetPerHour = (keyCount: number, { keyHourlyLimit, shareReserve }: GiphyHandlerConfig) =>
+  keyHourlyLimit > 0 ? Math.max(1, Math.floor(keyCount * keyHourlyLimit * (1 - shareReserve))) : 0
 
 export const handleGiphyRequest = async (
   req: IncomingMessage,
@@ -79,6 +99,11 @@ export const handleGiphyRequest = async (
   // the default key is optional: without it (or with a 0 limit) visitors must bring their own key
   const isDefaultKeyEnabled = apiKeys.length > 0 && config.rateLimit.limit > 0
   const rateLimit: RateLimitConfig = { ...config.rateLimit, hashSecret: apiKeys.join(',') }
+  const searchBudget: GlobalBudgetConfig = {
+    hourlyLimit: searchBudgetPerHour(apiKeys.length, config),
+    redisUrl: config.rateLimit.redisUrl,
+    redisToken: config.rateLimit.redisToken,
+  }
 
   const url = new URL(req.url || '', 'http://internal')
   const type = url.searchParams.get('type')
@@ -130,12 +155,30 @@ export const handleGiphyRequest = async (
     return
   }
 
-  const quota = await consumeRateLimit(req, rateLimit)
+  // a shared link's GIF has its own per-client counter and stays outside the hourly budget, so a link opens
+  // even after the visitor or everyone else has used up the searches
+  const isShareLookup = type === 'gif'
+  if (!isShareLookup) {
+    const budget = await peekGlobalBudget(searchBudget)
+    if (!budget.allowed) {
+      logMetric('default_key_busy', { type })
+      sendJson(res, 429, { error: 'DEFAULT_KEY_BUSY', resetAt: budget.resetAt })
+      return
+    }
+  }
+
+  const quota = await consumeRateLimit(
+    req,
+    isShareLookup ? { ...rateLimit, limit: config.shareRateLimit, bucket: 'share' } : rateLimit,
+  )
   setRateLimitHeaders(res, quota)
   if (!quota.allowed) {
     logMetric('default_quota_exceeded', { type })
     sendJson(res, 429, { error: 'DEFAULT_QUOTA_EXCEEDED', resetAt: quota.resetAt })
     return
+  }
+  if (!isShareLookup) {
+    await countGlobalBudget(searchBudget)
   }
 
   // only the request type is logged: search terms and GIF ids are never recorded

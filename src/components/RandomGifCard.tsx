@@ -12,6 +12,9 @@ const rerollErrorMessage = (err: unknown) => {
 	if (code === 'DEFAULT_QUOTA_EXCEEDED' || code === 'API_KEY_REQUIRED') {
 		return '기본 키 사용량을 다 썼어요. 설정에서 내 GIPHY API 키를 등록해주세요.'
 	}
+	if (code === 'DEFAULT_KEY_BUSY') {
+		return '지금은 기본 키가 붐벼요. 잠시 후 다시 굴리거나 설정에서 내 GIPHY API 키를 등록해주세요.'
+	}
 	return 'GIF를 불러오지 못했어요. 잠시 후 다시 시도해주세요.'
 }
 

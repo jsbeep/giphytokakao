@@ -44,8 +44,13 @@ function App() {
   const inputRef = useRef<HTMLInputElement | null>(null)
   // came in through a shared link (?send=<id>): lasts until the URL moves on (Home, a search)
   const [isSharedVisit, setIsSharedVisit] = useState(() => Boolean(readSendId()))
+  // a shared link opens with the sheet folded away, so its trending list waits until the sheet is pulled up:
+  // opening the link then costs one GIPHY call (the GIF) instead of two
+  const trendingPendingRef = useRef(isSharedVisit)
   const updateUrl = (query: string) => {
     setIsSharedVisit(false)
+    // Home and searches load their own list
+    trendingPendingRef.current = false
     const url = new URL(window.location.href)
     url.pathname = '/'
     url.search = query ? `?q=${encodeURIComponent(query)}` : ''
@@ -67,6 +72,13 @@ function App() {
     onUpdateUrl: updateUrl,
   })
 
+  const loadPendingTrending = () => {
+    if (trendingPendingRef.current) {
+      trendingPendingRef.current = false
+      void loadTrending(true)
+    }
+  }
+
   const {
     sheetOffset,
     isDragging,
@@ -76,7 +88,10 @@ function App() {
     handlePointerMove,
     finishDrag,
   } = useBottomSheet({
-    onDragStart: () => inputRef.current?.blur(),
+    onDragStart: () => {
+      inputRef.current?.blur()
+      loadPendingTrending()
+    },
     // a shared link opens on its GIF, with the sheet folded away below
     initialLevel: isSharedVisit ? 'collapsed' : 'mid',
   })
@@ -131,7 +146,6 @@ function App() {
     if (sendId) {
       trackEvent('share_open')
       void openSharedGif(sendId)
-      void loadTrending(true)
       return
     }
 
@@ -161,8 +175,13 @@ function App() {
     const sendId = readSendId()
     const query = new URLSearchParams(window.location.search).get('q')?.trim()
     if (sendId) {
-      void openSharedGif(sendId)
-      void loadTrending(true)
+      // only what actually failed: the GIF if its card never came, the list if the sheet was pulled up
+      if (!sharedCard) {
+        void openSharedGif(sendId)
+      }
+      if (!trendingPendingRef.current) {
+        void loadTrending(true)
+      }
       return
     }
     if (query) {

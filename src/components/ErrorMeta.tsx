@@ -27,6 +27,7 @@ type KnownErrorType =
 	| 'INVALID_PERSONAL_KEY'
 	| 'API_KEY_REQUIRED'
 	| 'DEFAULT_QUOTA_EXCEEDED'
+	| 'DEFAULT_KEY_BUSY'
 	| 'API_ERROR'
 
 const errorMetaMap: Record<KnownErrorType, ErrorMetaItem> = {
@@ -67,6 +68,12 @@ const errorMetaMap: Record<KnownErrorType, ErrorMetaItem> = {
 		icon: Gauge,
 		title: '기본 키 사용량을 다 썼어요',
 		message: '내 GIPHY API 키를 등록하면 바로 계속 쓸 수 있어요.',
+		settingsAction: '내 API 키 등록',
+	},
+	DEFAULT_KEY_BUSY: {
+		icon: Gauge,
+		title: '지금은 기본 키가 붐벼요',
+		message: '늦어도 한 시간 안에 풀려요. 내 GIPHY API 키를 등록하면 바로 쓸 수 있어요.',
 		settingsAction: '내 API 키 등록',
 	},
 	API_ERROR: {

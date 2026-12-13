@@ -2,11 +2,21 @@ import { useState } from 'react'
 import type { ApiAlert, GifItem, errorType } from '../types/types'
 import { trackEvent } from '../utils/analytics'
 import { apiKeyStorage } from '../utils/apiKeyStorage'
-import { delay, mapGifs } from '../utils/giphy'
+import { delay, gifFromCdn, isAllowedRating, mapGifs } from '../utils/giphy'
 import { giphyCache } from '../utils/giphyCache'
 import { fetchGiphy, readErrorCode, type GiphyResponse } from '../utils/giphyClient'
 
 const MIN_LOADING_TIME = 300
+
+/** a failed API call: its code, and the alert it shows over the sheet (if any) */
+class ApiFailure extends Error {
+  readonly alert?: ApiAlert
+
+  constructor(code: string, alert?: ApiAlert) {
+    super(code)
+    this.alert = alert
+  }
+}
 
 type UseGiphyOptions = {
   onUpdateUrl?: (query: string) => void
@@ -20,16 +30,20 @@ export const useGiphy = (options: UseGiphyOptions = {}) => {
   const [error, setError] = useState<errorType>(null)
   const [apiAlert, setApiAlert] = useState<ApiAlert | null>(null)
 
-  const fail = (code: string, alert?: ApiAlert): never => {
-    if (alert) {
-      setApiAlert(alert)
-    }
-    throw new Error(code)
-  }
-
-  const handleApiResponse = async ({ response, usingPersonalKey }: GiphyResponse) => {
+  /** throws an ApiFailure for a failed response; showAlert false leaves putting up its alert to the caller */
+  const handleApiResponse = async (
+    { response, usingPersonalKey }: GiphyResponse,
+    { showAlert = true }: { showAlert?: boolean } = {},
+  ) => {
     if (response.ok) {
       return
+    }
+
+    const fail = (code: string, alert?: ApiAlert): never => {
+      if (alert && showAlert) {
+        setApiAlert(alert)
+      }
+      throw new ApiFailure(code, alert)
     }
 
     // codes only /api/giphy sends: the default key is used up, or this deployment has none
@@ -39,6 +53,13 @@ export const useGiphy = (options: UseGiphyOptions = {}) => {
         type: 'limit',
         title: '기본 키 사용량 소진',
         message: '설정에서 내 GIPHY API 키를 등록하면 바로 계속 쓸 수 있어요.',
+      })
+    }
+    if (code === 'DEFAULT_KEY_BUSY') {
+      fail(code, {
+        type: 'limit',
+        title: '지금은 기본 키가 붐벼요',
+        message: '늦어도 한 시간 안에 풀려요. 설정에서 내 GIPHY API 키를 등록하면 바로 쓸 수 있어요.',
       })
     }
     if (code === 'API_KEY_REQUIRED') {
@@ -152,8 +173,10 @@ export const useGiphy = (options: UseGiphyOptions = {}) => {
   }
 
   /**
-   * One GIF by id (a shared link's). 'GIF_NOT_FOUND' when GIPHY has no such GIF (deleted, or a broken link),
-   * with no error shown; null on any other failure, with the error shown like the loaders above.
+   * One GIF by id (a shared link's). 'GIF_NOT_FOUND' when GIPHY has no such GIF (deleted, or a broken link)
+   * or it isn't G-rated, with no error shown. When the lookup itself fails (quota, key, GIPHY down) the GIF
+   * comes straight from GIPHY's CDN instead; null only if that fails too, with the error shown like the
+   * loaders above.
    */
   const loadGifById = async (gifId: string): Promise<GifItem | 'GIF_NOT_FOUND' | null> => {
     setError(null)
@@ -165,10 +188,21 @@ export const useGiphy = (options: UseGiphyOptions = {}) => {
       if (result.response.status === 404 || result.response.status === 400) {
         return 'GIF_NOT_FOUND'
       }
-      await handleApiResponse(result)
+      // the alert waits: it floats above the folded sheet, and the CDN may still bring the GIF
+      await handleApiResponse(result, { showAlert: false })
       const json = await result.response.json()
+      if (!isAllowedRating(json.data?.rating)) {
+        return 'GIF_NOT_FOUND'
+      }
       return mapGifs([json.data || {}], true)[0] ?? 'GIF_NOT_FOUND'
     } catch (err) {
+      const fromCdn = await gifFromCdn(gifId)
+      if (fromCdn) {
+        return fromCdn
+      }
+      if (err instanceof ApiFailure && err.alert) {
+        setApiAlert(err.alert)
+      }
       setError(err instanceof Error ? err.message : 'PLEASE_TRY_AGAIN')
       return null
     }
