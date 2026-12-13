@@ -13,6 +13,23 @@ type AnalyticsEvent =
   | 'key_guide_click'
   /** a personal GIPHY key passed the check and was saved */
   | 'key_saved'
+  /** a personal key was turned down by the check in Settings; reason: invalid / network */
+  | 'key_save_failed'
+  /**
+   * the visitor was shown that the default key can't be used; reason: quota (this IP's limit) / busy (the
+   * hourly budget all visitors share) / required (no default key) / default_invalid / giphy_limit (GIPHY
+   * itself limited every default key); from: search / trending / dice / share
+   */
+  | 'key_limit_hit'
+  /** the visitor was shown that their own key failed; reason: invalid / rate_limited; from: as above */
+  | 'personal_key_error'
+  /** Settings opened; from: error (a key/quota message's button) / header / help */
+  | 'settings_open'
+  /**
+   * a shared link's GIF couldn't be looked up through the API, so the CDN was tried; result: cdn (it showed
+   * the GIF) / not_found / failed; cause: the lookup's error code, or network
+   */
+  | 'share_fallback'
 
 type EventData = Record<string, string | number | boolean>
 

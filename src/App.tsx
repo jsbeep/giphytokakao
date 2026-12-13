@@ -37,6 +37,10 @@ function App() {
   const [inputValue, setInputValue] = useState('')
   const [showHelp, setShowHelp] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const openSettings = (from: 'error' | 'header' | 'help') => {
+    trackEvent('settings_open', { from })
+    setShowSettings(true)
+  }
   const { apiKey, saveApiKey, clearApiKey } = usePersonalApiKey()
   const [activeTab, setActiveTab] = useState<'recent' | 'favorites' | 'results'>(
     'results',
@@ -236,7 +240,7 @@ function App() {
             onClose={() => setShowHelp(false)}
             onOpenSettings={() => {
               setShowHelp(false)
-              setShowSettings(true)
+              openSettings('help')
             }}
           />
         )}
@@ -264,7 +268,7 @@ function App() {
             <p className={heroPillClass}>gif search / share</p>
             <button
               type="button"
-              onClick={() => setShowSettings(true)}
+              onClick={() => openSettings('header')}
               aria-label="설정"
               className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-(--border) bg-(--surface) text-(--muted) transition-colors duration-200 hover:text-(--ink) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)"
             >
@@ -367,7 +371,8 @@ function App() {
           onToggleFavorite={toggleFavorite}
           isFavorite={isFavorite}
           onOpenHelp={() => setShowHelp(true)}
-          onOpenSettings={() => setShowSettings(true)}
+          // only the key/quota messages in the sheet open Settings from here
+          onOpenSettings={() => openSettings('error')}
 
           isLoading={isLoading}
           apiAlert={apiAlert}

@@ -202,6 +202,9 @@ export default function SettingsPage({ apiKey, onSaveApiKey, onClearApiKey, onCl
     const result = await checkGiphyKey(key)
     setIsChecking(false)
 
+    if (result === 'invalid' || result === 'network') {
+      trackEvent('key_save_failed', { reason: result })
+    }
     if (result === 'invalid') {
       setNotice({ tone: 'error', message: 'GIPHY가 이 키를 거부했어요. 키를 다시 확인해주세요.' })
       return
