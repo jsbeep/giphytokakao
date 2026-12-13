@@ -121,7 +121,7 @@ export default function GifPanel({
 			<div
 				role="tabpanel"
 				className={
-					items.length === 0
+					error || items.length === 0
 						? 'flex items-center justify-center h-[50vh]'
 						: 'flex gap-3 pt-2.5 px-2.5 mb-[8vh]'
 				}
