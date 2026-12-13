@@ -44,12 +44,12 @@ GIPHY에서 GIF를 검색하고, 탭 한 번으로 카카오톡에 공유하는 
 ## 로컬 실행
 
 ```bash
-npm install
+pnpm install
 cp .env.example .env   # 값 채우기
-npm run dev            # http://localhost:31500
+pnpm dev               # http://localhost:31500
 ```
 
-`npm run dev`는 Vite 미들웨어로 `/api/*`를 함께 띄우므로, 서버를 따로 실행할 필요가 없습니다.
+`pnpm dev`는 Vite 미들웨어로 `/api/*`를 함께 띄우므로, 서버를 따로 실행할 필요가 없습니다.
 
 ## 환경 변수
 
