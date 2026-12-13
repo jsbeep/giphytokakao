@@ -4,6 +4,7 @@ import { ChevronDown, Eye, EyeOff, LoaderCircle, ShieldCheck, Trash2 } from 'luc
 import GithubMark from './GithubMark'
 import Modal, { ModalCloseButton } from './Modal'
 import { useFocusWithoutScroll } from '../hooks/useFocusWithoutScroll'
+import { trackEvent } from '../utils/analytics'
 import { maskApiKey } from '../utils/apiKeyStorage'
 import { checkGiphyKey, fetchDefaultKeyQuota, type DefaultKeyQuota } from '../utils/giphyClient'
 
@@ -11,7 +12,7 @@ const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL
 const GITHUB_REPO_URL = import.meta.env.VITE_GITHUB_REPO_URL
 const GIPHY_DASHBOARD_URL = 'https://developers.giphy.com/dashboard/'
 const GIPHY_API_TERMS_URL = 'https://support.giphy.com/hc/en-us/articles/360028134111-GIPHY-API-Terms-of-Service-'
-const LAST_UPDATED = '2026-11-21'
+const LAST_UPDATED = '2026-12-13'
 
 type Notice = { tone: 'ok' | 'error'; message: string } | null
 type QuotaState = DefaultKeyQuota | 'loading' | 'unavailable'
@@ -211,6 +212,7 @@ export default function SettingsPage({ apiKey, onSaveApiKey, onClearApiKey, onCl
     }
 
     onSaveApiKey(key)
+    trackEvent('key_saved')
     setDraft('')
     setShowDraft(false)
     setNotice({
@@ -338,7 +340,13 @@ export default function SettingsPage({ apiKey, onSaveApiKey, onClearApiKey, onCl
             <Disclosure title="API 키 발급 방법">
               <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-5 leading-relaxed text-(--muted)">
                 <li>
-                  <a href={GIPHY_DASHBOARD_URL} target="_blank" rel="noreferrer" className={linkClass}>
+                  <a
+                    href={GIPHY_DASHBOARD_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={linkClass}
+                    onClick={() => trackEvent('key_guide_click')}
+                  >
                     GIPHY Developers
                   </a>
                   에 로그인해요. 계정이 없으면 무료로 가입할 수 있어요.
@@ -387,7 +395,12 @@ export default function SettingsPage({ apiKey, onSaveApiKey, onClearApiKey, onCl
           <BulletList>
             <li>이 서비스에는 자체 회원가입·로그인이 없으며, 이름·연락처 등 개인을 식별하는 정보를 수집하지 않습니다.</li>
             <li>
-              <b className="text-(--ink)">수집 항목</b>: 공유 성공 횟수, 서비스 운영 로그(요청 종류·응답 상태·시각)
+              <b className="text-(--ink)">수집 항목</b>: 이용 통계(페이지 방문, 검색·공유·API 키 저장 등 기능을 쓴 횟수,
+              유입 경로, 국가, 기기·브라우저 종류), 서비스 운영 로그(요청 종류·응답 상태·시각)
+            </li>
+            <li>
+              <b className="text-(--ink)">이용 통계</b>: 오픈소스 분석 도구 Umami로 처리하며, 쿠키를 쓰지 않고 IP 주소 원문을
+              저장하지 않습니다. 검색어, 공유한 GIF, API 키는 통계에 담지 않습니다.
             </li>
             <li>
               <b className="text-(--ink)">수집 목적</b>: 서비스 이용 통계 및 오류 분석

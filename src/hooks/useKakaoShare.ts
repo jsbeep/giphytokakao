@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import type { GifItem } from '../types/types'
+import { trackEvent } from '../utils/analytics'
 import { getTemplateIdForGif } from '../utils/kakao'
 
 const KAKAO_APP_KEY = import.meta.env.VITE_KAKAO_APP_KEY || 'APP KEY'
@@ -81,10 +82,7 @@ export const useKakaoShare = (options: UseKakaoShareOptions = {}) => {
       },
     })
 
-    // counts shares only; which GIF was shared is never sent
-    fetch('/api/share', { keepalive: true }).catch(() => {
-      // best-effort metric ping, ignore failures
-    })
+    trackEvent('share_send')
   }
 
   return { handleShare }

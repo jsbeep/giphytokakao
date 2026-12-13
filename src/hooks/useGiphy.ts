@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import type { ApiAlert, GifItem, errorType } from '../types/types'
+import { trackEvent } from '../utils/analytics'
+import { apiKeyStorage } from '../utils/apiKeyStorage'
 import { delay, mapGifs } from '../utils/giphy'
 import { giphyCache } from '../utils/giphyCache'
 import { fetchGiphy, readErrorCode, type GiphyResponse } from '../utils/giphyClient'
@@ -117,6 +119,7 @@ export const useGiphy = (options: UseGiphyOptions = {}) => {
     options.onUpdateUrl?.(trimmed)
 
     const cached = giphyCache.getSearch(trimmed)
+    trackEvent('search', { key: apiKeyStorage.get() ? 'personal' : 'default', cached: Boolean(cached) })
     if (cached) {
       if (cached.length === 0) {
         setError('NO_RESULT')

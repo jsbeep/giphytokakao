@@ -10,16 +10,12 @@ import {
   handleGiphyRequest,
   type GiphyHandlerConfig,
 } from './api/_giphyHandler'
-import { handleShareRequest } from './api/_shareHandler'
 
 const giphyDevApi = (config: GiphyHandlerConfig): Plugin => ({
   name: 'giphy-dev-api',
   configureServer(server) {
     server.middlewares.use('/api/giphy', (req, res) => {
       void handleGiphyRequest(req, res, config)
-    })
-    server.middlewares.use('/api/share', (req, res) => {
-      handleShareRequest(req, res)
     })
   },
 })
@@ -29,6 +25,37 @@ const SEO_TEMPLATES: Record<string, string> = {
   'robots.txt': 'text/plain; charset=utf-8',
   'sitemap.xml': 'application/xml; charset=utf-8',
   'llms.txt': 'text/plain; charset=utf-8',
+}
+
+/**
+ * Umami's tracker, when both VITE_UMAMI_* are set. It loads async so it never holds up the app
+ * (src/utils/analytics.ts queues events until it's ready), leaves the query string out of page URLs so
+ * search terms (?q=) and shared GIF ids (?send=) aren't recorded, and counts only on VITE_SITE_URL's host,
+ * so local dev and preview deployments stay out of the numbers.
+ */
+const umamiScriptTag = (env: Record<string, string>): HtmlTagDescriptor | null => {
+  const src = env.VITE_UMAMI_SCRIPT_URL?.trim()
+  const websiteId = env.VITE_UMAMI_WEBSITE_ID?.trim()
+  if (!src || !websiteId) {
+    return null
+  }
+  let siteHost = ''
+  try {
+    siteHost = env.VITE_SITE_URL ? new URL(env.VITE_SITE_URL).hostname : ''
+  } catch {
+    // an invalid VITE_SITE_URL: count on any host rather than none
+  }
+  return {
+    tag: 'script',
+    attrs: {
+      async: true,
+      src,
+      'data-website-id': websiteId,
+      'data-exclude-search': 'true',
+      ...(siteHost ? { 'data-domains': siteHost } : {}),
+    },
+    injectTo: 'head',
+  }
 }
 
 /** fills %VITE_*% placeholders in index.html and seo/* so deploy-specific URLs live in .env */
@@ -55,6 +82,10 @@ const siteEnv = (env: Record<string, string>): Plugin => {
         const tags: HtmlTagDescriptor[] = env.VITE_GOOGLE_SITE_VERIFICATION
           ? [{ tag: 'meta', attrs: { name: 'google-site-verification', content: env.VITE_GOOGLE_SITE_VERIFICATION }, injectTo: 'head' }]
           : []
+        const umamiTag = umamiScriptTag(env)
+        if (umamiTag) {
+          tags.push(umamiTag)
+        }
         return { html: render(html), tags }
       },
     },

@@ -21,6 +21,7 @@ import DiceButton from './components/DiceButton'
 import GithubMark from './components/GithubMark'
 import { heroActionClass } from './components/HeroActionButton'
 import type { GifItem } from './types/types'
+import { trackEvent } from './utils/analytics'
 import { preloadImage } from './utils/giphy'
 
 const GITHUB_URL = import.meta.env.VITE_GITHUB_URL
@@ -128,6 +129,7 @@ function App() {
     setInputValue(initialQuery)
 
     if (sendId) {
+      trackEvent('share_open')
       void openSharedGif(sendId)
       void loadTrending(true)
       return

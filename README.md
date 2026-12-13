@@ -69,6 +69,7 @@ pnpm dev               # http://localhost:31500
 | `VITE_GITHUB_REPO_URL` | 공개 | 선택. 설정 화면 맨 아래 소스 코드(레포) 링크 |
 | `VITE_CONTACT_EMAIL` | 공개 | 선택. 설정 화면의 문의 이메일 |
 | `VITE_GOOGLE_SITE_VERIFICATION` | 공개 | 선택. Google Search Console 인증 메타 태그 |
+| `VITE_UMAMI_SCRIPT_URL` / `VITE_UMAMI_WEBSITE_ID` | 공개 | 선택. Umami 추적 스크립트 주소와 Website ID. 둘 다 있어야 켜지고, `VITE_SITE_URL` 도메인에서만 집계 |
 | `VITE_SEARCH_CACHE_LIMIT` | 공개 | 브라우저에 캐시할 최근 검색 수(5분 유지) |
 | `VITE_RANDOM_KEYWORDS` | 공개 | 주사위 랜덤 GIF 검색어(쉼표 구분). 비우면 기본 목록. 바꾼 뒤 재배포해야 반영 |
 
@@ -92,7 +93,6 @@ pnpm dev               # http://localhost:31500
 ```
 api/
   giphy.ts            GIPHY 프록시(기본 키) + 사용량 조회(?type=quota)
-  share.ts            공유 횟수 집계(어떤 GIF인지는 기록하지 않음)
   _rateLimit.ts       IP별 사용량 제한(Upstash REST 또는 메모리)
   _config.ts          env → 핸들러 설정(Vercel 함수와 Vite 개발 서버가 공유)
 seo/                  robots.txt / sitemap.xml / llms.txt 템플릿(빌드 때 VITE_SITE_URL로 채움)
@@ -104,10 +104,10 @@ src/
 
 ## 개인정보
 
-- 수집: 공유 성공 횟수, 서비스 운영 로그(요청 종류·응답 상태·시각), 기본 키 사용량 제한용 IP 해시
+- 수집: 이용 통계(Umami, 쿠키 없음: 방문·검색·공유·키 저장 횟수, 유입 경로, 국가, 기기), 서비스 운영 로그(요청 종류·응답 상태·시각), 기본 키 사용량 제한용 IP 해시
 - 저장하지 않음: 검색어, 공유한 GIF 정보, API 키(브라우저에만 저장)
 - 카카오톡 공유: 공유 때 나오는 카카오 로그인은 카카오가 처리하며, 계정 정보·친구 목록·받는 사람은 이 서비스로 오지 않음. 공유 준비를 위해 페이지를 열면 카카오 SDK를 불러옴
-- 외부 서비스: GIPHY, Kakao, Vercel
+- 외부 서비스: GIPHY, Kakao, Vercel, Umami(설정한 경우)
 
 ## 출처
 
