@@ -113,12 +113,15 @@ const siteEnv = (env: Record<string, string>): Plugin => {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const giphyConfig = giphyConfigFromEnv(env)
+  const appVersion: string = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8')).version
 
   return {
     base: './',
     plugins: [react(), tailwindcss(), giphyDevApi(giphyConfig), siteEnv(env)],
     // the browser calls GIPHY directly when a visitor brings their own key, so it needs the same limits
     define: {
+      // shown at the bottom of Settings
+      __APP_VERSION__: JSON.stringify(appVersion),
       __GIPHY_TREND_LIMIT__: JSON.stringify(giphyConfig.trendLimit ?? DEFAULT_TREND_LIMIT),
       __GIPHY_SEARCH_LIMIT__: JSON.stringify(giphyConfig.searchLimit ?? DEFAULT_SEARCH_LIMIT),
     },

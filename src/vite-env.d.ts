@@ -1,5 +1,8 @@
 /// <reference types="vite/client" />
 
+/** injected by vite.config.ts from package.json's version */
+declare const __APP_VERSION__: string
+
 /** injected by vite.config.ts from GIPHY_TREND_LIMIT / GIPHY_SEARCH_LIMIT */
 declare const __GIPHY_TREND_LIMIT__: number
 declare const __GIPHY_SEARCH_LIMIT__: number

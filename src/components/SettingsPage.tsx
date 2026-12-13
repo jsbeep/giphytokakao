@@ -468,7 +468,7 @@ export default function SettingsPage({ apiKey, onSaveApiKey, onClearApiKey, onCl
         )}
 
         <p className="m-0 text-xs text-(--muted) opacity-80">
-          {CONTACT_EMAIL ? `문의: ${CONTACT_EMAIL} · ` : ''}최종 수정일 {LAST_UPDATED}
+          {CONTACT_EMAIL ? `문의: ${CONTACT_EMAIL} · ` : ''}최종 수정일 {LAST_UPDATED} · v{__APP_VERSION__}
         </p>
       </div>
     </Modal>
