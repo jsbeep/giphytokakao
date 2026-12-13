@@ -16,11 +16,11 @@ export default function FloatingAlert({ apiAlert }: FloatingAlertProps) {
 					: 'border-[var(--border)] bg-[linear-gradient(135deg,var(--surface),var(--surface-strong))]'
 			}`}
 		>
-			<div className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-xl bg-(--alert) text-(--ink)">
+			<div className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-xl bg-(--alert) text-(--bg)">
 				{apiAlert.type === 'limit' ? (
 					<AlertTriangle size={34} />
 				) : (
-					<KeyRound size={34} color="var(--bg)" />
+					<KeyRound size={34} />
 				)}
 			</div>
 			<div className="flex flex-col gap-1">

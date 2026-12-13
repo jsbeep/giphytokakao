@@ -7,7 +7,6 @@
 
 :root {
   --bg: #ffffff;
-  --title: rgba(255, 255, 255, 0.96);
   --sheet-bg: rgb(255, 255, 255);
   --surface: rgba(255, 255, 255, 0.86);
   --surface-strong: rgba(255, 255, 255, 0.96);
@@ -15,8 +14,6 @@
   --border: rgba(7, 8, 10, 0.12);
   --border-strong: rgba(7, 8, 10, 0.18);
   --input-bg: #f3f4f6;
-  --input-border: rgba(7, 8, 10, 0.08);
-  --send: #aaadb3;
   --ink: #07080a;
   --muted: #6a6f73;
   --accent: #07080a;
@@ -25,10 +22,12 @@
   --body-font: 'IBM Plex Sans KR', sans-serif;
   --heading-font: 'DM Serif Display', serif;
   --mono-font: 'DM Mono', monospace;
-  --text-shadow: 1px 1px 6px rgba(21, 16, 8, 0.14), 0 2px 6px rgba(21,16,8,0.06);
   --box-shadow: 0 14px 20px rgba(16, 13, 6, 0.4);
   --sharp-shadow: 1px 1px 1px rgba(16, 13, 6, 0.12);
   --alert: #fa342c;
+  /* KakaoTalk yellow, and the dark text that sits on it */
+  --kakao: #fae100;
+  --kakao-ink: #191600;
 
   --spinner-border: color-mix(in srgb, var(--ink) 18%, transparent);
   /* the height actually on screen; useBottomSheet replaces it with the visual viewport's, in px */

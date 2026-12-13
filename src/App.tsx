@@ -6,8 +6,9 @@ import {
 } from 'react'
 import { Analytics } from "@vercel/analytics/react"
 import { AnimatePresence, motion } from 'framer-motion'
-import { House, Loader2 } from 'lucide-react'
+import { House, Loader2, Settings } from 'lucide-react'
 import DragSheet from './components/DragSheet'
+import HelpCard from './components/HelpCard'
 import RandomGifCard from './components/RandomGifCard'
 import SettingsPage from './components/SettingsPage'
 import { useBottomSheet } from './hooks/useBottomSheet'
@@ -23,6 +24,10 @@ import type { GifItem } from './types/types'
 import { preloadImage } from './utils/giphy'
 
 const GITHUB_URL = import.meta.env.VITE_GITHUB_URL
+
+/** the small mono pills along the top of the hero */
+const heroPillClass =
+  'mono w-fit rounded-full border border-(--border) bg-(--surface) px-[0.65rem] py-[0.35rem] text-[0.68rem] text-(--muted)'
 
 /** the GIF id a shared KakaoTalk link carries (?send=<id>), already percent-decoded by URLSearchParams */
 const readSendId = () => new URLSearchParams(window.location.search).get('send')?.trim() || ''
@@ -194,15 +199,26 @@ function App() {
         <div className="absolute right-[-3rem] top-[28vh] h-52 w-52 rounded-full bg-[rgba(20,16,8,0.08)] blur-3xl" />
       </div>
 
-      {showSettings && (
-        <SettingsPage
-          apiKey={apiKey}
-          onSaveApiKey={handleSaveApiKey}
-          onClearApiKey={handleClearApiKey}
-          onClose={() => setShowSettings(false)}
-        />
-      )}
       <AnimatePresence>
+        {showSettings && (
+          <SettingsPage
+            key="settings"
+            apiKey={apiKey}
+            onSaveApiKey={handleSaveApiKey}
+            onClearApiKey={handleClearApiKey}
+            onClose={() => setShowSettings(false)}
+          />
+        )}
+        {showHelp && (
+          <HelpCard
+            key="help"
+            onClose={() => setShowHelp(false)}
+            onOpenSettings={() => {
+              setShowHelp(false)
+              setShowSettings(true)
+            }}
+          />
+        )}
         {randomPick && (
           <RandomGifCard
             key="random-gif"
@@ -221,79 +237,82 @@ function App() {
         {sharedCard && <RandomGifCard key="shared-gif" gif={sharedCard.gif} onClose={resetToHome} />}
       </AnimatePresence>
       <header className="flex w-[min(100%,560px)] h-dvh flex-col gap-4">
-        <div className="relative grid grid-cols-1 min-[521px]:grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
-          <div className="flex min-w-0 flex-col gap-2">
-
-            <p className="mono w-fit rounded-full border border-(--border) bg-(--surface) px-[0.65rem] py-[0.35rem] text-[0.68rem] text-(--muted) shadow-(--sharp-shadow)">gif search / share</p>
-            <h1 className="m-0 max-w-[8ch] font-(--heading-font) text-[clamp(3.1rem,16vw,5.9rem)] leading-[0.86] tracking-[-0.06em] text-balance text-(--ink)">
-              {/* the title doubles as a Home button: some in-app browsers (KakaoTalk) can push the sheet off-screen */}
-              <a
-                href="/"
-                onClick={(event) => {
-                  event.preventDefault()
-                  resetToHome()
-                }}
-              >
-                Old and <span className="inline-block italic -translate-y-[0.02em]">Sick</span> <span className="text-[#fae100] text-shadow-md text-shadow-yellow-600/25">Kakao</span>
-              </a>
-            </h1>
-            <p className="mono w-fit text-[0.72rem] text-(--muted) opacity-[0.82]">fossil / relic / Luddite</p>
-            <p className="max-w-[26ch] text-[0.92rem] text-white opacity-85">
-              GIF를 검색해서 탭 한 번으로 카카오톡에 공유하세요.
-            </p>
+        <div className="flex flex-col gap-2">
+          {/* top row, in the page's own flow: the sheet slides over it like over the rest of the background */}
+          <div className="flex items-center justify-between gap-3">
+            <p className={heroPillClass}>gif search / share</p>
+            <button
+              type="button"
+              onClick={() => setShowSettings(true)}
+              aria-label="설정"
+              className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-(--border) bg-(--surface) text-(--muted) transition-colors duration-200 hover:text-(--ink) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)"
+            >
+              <Settings size={20} aria-hidden="true" />
+            </button>
           </div>
-          
-          <a
-            href="#settings"
-            onClick={(event) => {
-              event.preventDefault()
-              setShowSettings(true)
-            }}
-            className="mono absolute top-0 py-[0.35rem] right-[1%] z-20 text-[0.7rem] text-(--muted) underline decoration-dotted underline-offset-3 hover:text-(--ink)"
-          >
-            설정
-          </a>
-          {isSharedVisit ? (
-            // where the shared GIF's card will pop: a spinner while it loads. If the load fails (key / quota /
-            // network, shown in the sheet) the card never comes, so a Home button takes its place: some in-app
-            // browsers push the folded sheet off-screen
-            <div className="pointer-events-none fixed inset-0 grid place-items-center">
-              {sharedCard ? null : error ? (
-                <motion.button
-                  type="button"
-                  onClick={resetToHome}
-                  aria-label="홈으로"
-                  className="pointer-events-auto grid h-16 w-16 cursor-pointer place-items-center rounded-full border border-(--border-strong) bg-[linear-gradient(135deg,rgba(255,255,255,0.78),rgba(255,255,255,0.22))] text-(--ink) shadow-md backdrop-blur-md"
-                  whileTap={{ scale: 0.92 }}
-                >
-                  <House size={28} />
-                </motion.button>
-              ) : (
-                <div
-                  role="status"
-                  aria-label="공유받은 GIF 불러오는 중"
-                  className="grid h-16 w-16 place-items-center rounded-full border border-(--border-strong) bg-[linear-gradient(135deg,rgba(255,255,255,0.78),rgba(255,255,255,0.22))] text-(--ink) shadow-md backdrop-blur-md"
-                >
-                  <Loader2 size={28} className="animate-spin" />
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="flex relative flex-col justify-center items-center pt-[10dvh]">
-              {GITHUB_URL && (
+          <div className="grid grid-cols-1 min-[521px]:grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
+            <div className="flex min-w-0 flex-col gap-2">
+              <h1 className="m-0 max-w-[8ch] font-(--heading-font) text-[clamp(3.1rem,16vw,5.9rem)] leading-[0.86] tracking-[-0.06em] text-balance text-(--ink)">
+                {/* the title doubles as a Home button: some in-app browsers (KakaoTalk) can push the sheet off-screen */}
                 <a
-                  className={`${heroLinkClass} absolute bottom-10 h-8! w-8! no-select`}
-                  href={GITHUB_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="Github"
+                  href="/"
+                  onClick={(event) => {
+                    event.preventDefault()
+                    resetToHome()
+                  }}
                 >
-                  <GithubMark size="90%" />
+                  Giphy<br />
+                  <span className="inline-block italic -translate-y-[0.02em]">to</span><br />
+                  <span className="text-(--kakao) text-shadow-md text-shadow-yellow-600/25">Kakao</span>
                 </a>
-              )}
-              <DiceButton onChargeStart={randomGifs.prefetch} onPop={popRandomGif} />
+              </h1>
+              <p className="mono w-fit text-[0.72rem] text-(--muted) opacity-[0.82]">Old / Sick</p>
+              <p className="max-w-[26ch] text-[0.92rem] text-transparent opacity-85">
+                GIF를 검색해서 탭 한 번으로 카카오톡에 공유하세요.
+              </p>
             </div>
-          )}
+            {isSharedVisit ? (
+              // where the shared GIF's card will pop: a spinner while it loads. If the load fails (key / quota /
+              // network, shown in the sheet) the card never comes, so a Home button takes its place: some in-app
+              // browsers push the folded sheet off-screen
+              <div className="pointer-events-none fixed inset-0 grid place-items-center">
+                {sharedCard ? null : error ? (
+                  <motion.button
+                    type="button"
+                    onClick={resetToHome}
+                    aria-label="홈으로"
+                    className="pointer-events-auto grid h-16 w-16 cursor-pointer place-items-center rounded-full border border-(--border-strong) bg-[linear-gradient(135deg,rgba(255,255,255,0.78),rgba(255,255,255,0.22))] text-(--ink) shadow-md backdrop-blur-md"
+                    whileTap={{ scale: 0.92 }}
+                  >
+                    <House size={28} />
+                  </motion.button>
+                ) : (
+                  <div
+                    role="status"
+                    aria-label="공유받은 GIF 불러오는 중"
+                    className="grid h-16 w-16 place-items-center rounded-full border border-(--border-strong) bg-[linear-gradient(135deg,rgba(255,255,255,0.78),rgba(255,255,255,0.22))] text-(--ink) shadow-md backdrop-blur-md"
+                  >
+                    <Loader2 size={28} className="animate-spin" />
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex relative flex-col justify-center items-center pt-[10dvh]">
+                {GITHUB_URL && (
+                  <a
+                    className={`${heroLinkClass} absolute bottom-10 h-8! w-8! no-select`}
+                    href={GITHUB_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="Github"
+                  >
+                    <GithubMark size="90%" />
+                  </a>
+                )}
+                <DiceButton onChargeStart={randomGifs.prefetch} onPop={popRandomGif} />
+              </div>
+            )}
+          </div>
         </div>
         <div className="h-[15dvh]" />
       </header>
@@ -312,7 +331,7 @@ function App() {
           activeQuery={activeQuery}
           onInputChange={setInputValue}
           onSubmit={handleSubmit}
-          onClearInput={() => { setInputValue(''); inputRef.current?.focus() }}
+          onClearInput={() => { setInputValue(''); inputRef.current?.focus({ preventScroll: true }) }}
           onHomeClick={resetToHome}
 
           activeTab={activeTab}
@@ -326,11 +345,9 @@ function App() {
           onAddRecent={addRecent}
           onToggleFavorite={toggleFavorite}
           isFavorite={isFavorite}
-          setShowHelp={setShowHelp}
-          moveToMid={moveToMid}
+          onOpenHelp={() => setShowHelp(true)}
           onOpenSettings={() => setShowSettings(true)}
 
-          showHelp={showHelp}
           isLoading={isLoading}
           apiAlert={apiAlert}
           error={error}

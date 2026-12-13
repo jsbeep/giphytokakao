@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import {
 	AlertTriangle,
 	Gauge,
@@ -80,6 +81,32 @@ interface ErrorMetaProps {
 	onOpenSettings?: () => void
 }
 
+/** icon, title and one line in the middle of an empty panel: errors, and the recent / favorites tabs with nothing yet */
+export function StateMessage({
+	icon: Icon,
+	title,
+	message,
+	children,
+}: {
+	icon: LucideIcon
+	title: string
+	message: string
+	children?: ReactNode
+}) {
+	return (
+		<div className="flex max-w-[260px] flex-col items-center gap-3 rounded-3xl px-5 py-6 text-center">
+			<div className="grid h-14 w-14 place-items-center rounded-full bg-(--input-bg) text-(--accent)">
+				<Icon size={30} />
+			</div>
+			<div className="flex flex-col gap-1">
+				<strong className="text-base leading-tight text-(--ink)">{title}</strong>
+				<p className="text-sm leading-snug text-(--muted)">{message}</p>
+			</div>
+			{children}
+		</div>
+	)
+}
+
 export default function ErrorMeta({ error, onOpenSettings }: ErrorMetaProps) {
 	if (!error || !(error in errorMetaMap)) {
 		return (
@@ -90,30 +117,18 @@ export default function ErrorMeta({ error, onOpenSettings }: ErrorMetaProps) {
 	}
 
 	const meta = errorMetaMap[error as keyof typeof errorMetaMap]
-	const Icon = meta.icon
 
 	return (
-		<div className="flex max-w-[260px] flex-col items-center gap-3 rounded-3xl px-5 py-6 text-center ">
-			<div className="grid h-14 w-14 place-items-center rounded-full bg-(--surface-strong) text-(--accent)">
-				<Icon size={30} />
-			</div>
-			<div className="flex flex-col gap-1">
-				<strong className="text-base leading-tight text-(--ink)">
-					{meta.title}
-				</strong>
-				<p className="text-sm leading-snug text-(--muted)">
-					{meta.message}
-				</p>
-			</div>
+		<StateMessage icon={meta.icon} title={meta.title} message={meta.message}>
 			{meta.settingsAction && onOpenSettings && (
 				<button
 					type="button"
 					onClick={onOpenSettings}
-					className="mt-1 cursor-pointer rounded-full bg-(--ink) px-4 py-2 text-sm font-semibold text-(--bg) shadow-(--sharp-shadow) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent) focus-visible:ring-offset-2"
+					className="mt-1 cursor-pointer rounded-full bg-(--ink) px-4 py-2 text-sm font-semibold text-(--bg) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent) focus-visible:ring-offset-2"
 				>
 					{meta.settingsAction}
 				</button>
 			)}
-		</div>
+		</StateMessage>
 	)
 }

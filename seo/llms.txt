@@ -1,4 +1,4 @@
-# Old and Sick Kakao
+# Giphy to Kakao
 
 > GIF를 검색해서 탭 한 번으로 카카오톡에 공유할 수 있는 웹 앱입니다.
 

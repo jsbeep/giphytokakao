@@ -12,8 +12,8 @@ interface SheetTabsProps {
 /** recent / favorites / results tab row, accent colour driven by --accent / --muted */
 export default function SheetTabs({ activeTab, activeQuery, onTabChange }: SheetTabsProps) {
 	const tabColors = (tab: SheetTab) => ({
-		color: activeTab === tab ? '#07080a' : '#6a6f73',
-		borderBottomColor: activeTab === tab ? '#07080a' : 'rgba(7,8,10,0)',
+		color: activeTab === tab ? 'var(--ink)' : 'var(--muted)',
+		borderBottomColor: activeTab === tab ? 'var(--ink)' : 'rgba(7,8,10,0)',
 	})
 
 	const tabs: { tab: SheetTab; label: string; icon: React.ReactNode }[] = [

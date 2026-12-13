@@ -5,7 +5,7 @@ import type { GifItem } from '../types/types'
 import { gifAspectRatio } from '../utils/giphy'
 
 const roundButtonClass =
-	'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-(--border) text-(--ink) shadow-(--sharp-shadow) transition-colors duration-200 disabled:cursor-progress'
+	'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-(--border) text-(--ink) transition-colors duration-200 disabled:cursor-progress'
 
 const rerollErrorMessage = (err: unknown) => {
 	const code = err instanceof Error ? err.message : ''
@@ -103,7 +103,7 @@ export default function RandomGifCard({ gif, onClose, dice }: RandomGifCardProps
 						type="button"
 						onClick={onClose}
 						aria-label={dice ? '닫기' : '홈으로'}
-						className="absolute right-2 top-2 grid h-8 w-8 cursor-pointer place-items-center rounded-full border border-(--border) bg-(--bg) text-(--ink) shadow-(--sharp-shadow)"
+						className="absolute right-2 top-2 grid h-8 w-8 cursor-pointer place-items-center rounded-full border border-(--border) bg-(--bg) text-(--ink)"
 					>
 						{dice ? <X size={16} /> : <House size={16} />}
 					</button>
@@ -151,7 +151,7 @@ function DiceCardControls({
 				<p className="m-0 min-w-0 truncate text-sm text-(--muted)">{gif.title}</p>
 			</div>
 			{rerollError && (
-				<p role="alert" className="m-0 px-1 text-xs leading-relaxed text-red-600">
+				<p role="alert" className="m-0 px-1 text-xs leading-relaxed text-(--alert)">
 					{rerollError}
 				</p>
 			)}
@@ -160,7 +160,7 @@ function DiceCardControls({
 				<button
 					type="button"
 					onClick={onShare}
-					className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#fae100] text-sm font-semibold text-[#191600] shadow-(--sharp-shadow)"
+					className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-(--kakao) text-sm font-semibold text-(--kakao-ink)"
 				>
 					<Send size={16} />
 					카톡 공유
@@ -180,7 +180,7 @@ function DiceCardControls({
 					onClick={onToggleFavorite}
 					aria-label={isFavorite ? '즐겨찾기 해제' : '즐겨찾기'}
 					aria-pressed={isFavorite}
-					className={`${roundButtonClass} ${isFavorite ? 'bg-[#fae100]' : 'bg-(--bg)'}`}
+					className={`${roundButtonClass} ${isFavorite ? 'bg-(--kakao) text-(--kakao-ink)' : 'bg-(--bg)'}`}
 				>
 					<Star size={18} fill={isFavorite ? 'currentColor' : 'none'} />
 				</button>

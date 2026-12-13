@@ -192,7 +192,7 @@ export default function DiceButton({ onChargeStart, onPop }: DiceButtonProps) {
 			{burstKey > 0 && (
 				<div key={burstKey} className="pointer-events-none absolute inset-0" aria-hidden="true">
 					<motion.span
-						className="absolute inset-0 rounded-full border-4 border-[#fae100]"
+						className="absolute inset-0 rounded-full border-4 border-(--kakao)"
 						initial={{ scale: 0.8, opacity: 1 }}
 						animate={{ scale: 2.4, opacity: 0 }}
 						transition={{ duration: 0.55, ease: 'easeOut' }}
@@ -200,7 +200,7 @@ export default function DiceButton({ onChargeStart, onPop }: DiceButtonProps) {
 					{SPARK_ANGLES.map((angle) => (
 						<motion.span
 							key={angle}
-							className="absolute left-1/2 top-1/2 -ml-1.5 -mt-1.5 h-3 w-3 rounded-full bg-[#fae100] shadow-[0_0_8px_rgba(250,225,0,0.8)]"
+							className="absolute left-1/2 top-1/2 -ml-1.5 -mt-1.5 h-3 w-3 rounded-full bg-(--kakao) shadow-[0_0_8px_rgba(250,225,0,0.8)]"
 							initial={{ x: 0, y: 0, scale: 1, opacity: 1 }}
 							animate={{
 								x: Math.cos((angle * Math.PI) / 180) * 110,

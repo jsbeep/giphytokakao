@@ -4,9 +4,9 @@ import { Clock, Star } from 'lucide-react'
 
 import type { GifItem, ApiAlert, errorType } from '../types/types'
 import { useGifGridInteraction } from '../hooks/useGifGridInteraction'
+import { StateMessage } from './ErrorMeta'
 import FloatingAlert from './FloatingAlert'
 import GifPanel from './GifPanel'
-import SheetHeaderActions from './SheetHeaderActions'
 import SheetSearchBar from './SheetSearchBar'
 import SheetTabs, { type SheetTab } from './SheetTabs'
 
@@ -45,12 +45,10 @@ interface DragSheetProps {
 	onAddRecent: (gif: GifItem) => void
 	onToggleFavorite: (gif: GifItem) => void
 	isFavorite: (id: string) => boolean
-	setShowHelp: (show: boolean) => void
-	moveToMid: () => void
+	onOpenHelp: () => void
 	onOpenSettings: () => void
 
 	// ui state
-	showHelp: boolean
 	isLoading: boolean
 	apiAlert: ApiAlert | null
 	error: errorType
@@ -79,9 +77,7 @@ export default function DragSheet({
 	onAddRecent,
 	onToggleFavorite,
 	isFavorite,
-	showHelp,
-	setShowHelp,
-	moveToMid,
+	onOpenHelp,
 	onOpenSettings,
 	isLoading,
 	error,
@@ -122,22 +118,6 @@ export default function DragSheet({
 
 			{apiAlert && <FloatingAlert apiAlert={apiAlert} />}
 
-			<SheetHeaderActions
-				onHomeClick={onHomeClick}
-				onSearchClick={() => {
-					setShowHelp(false)
-					moveToMid()
-					onTabChange('results')
-					// focus must stay synchronous (in the click's call stack) or iOS Safari drops the keyboard entirely;
-					// preventScroll stops Safari's own scroll-into-view from fighting the sheet's slide-up animation
-					inputRef.current?.focus({ preventScroll: true })
-				}}
-				onHelpClick={() => {
-					moveToMid()
-					setShowHelp(true)
-				}}
-			/>
-
 			{/* ── drag handle + search + tabs ───────────────────────────────────── */}
 			<div
 				className="flex flex-col gap-1.5 px-3 select-none [touch-action:pan-y]"
@@ -145,11 +125,13 @@ export default function DragSheet({
 			>
 				<SheetSearchBar
 					inputValue={inputValue}
+					activeQuery={activeQuery}
 					inputRef={inputRef}
 					onInputChange={onInputChange}
 					onSubmit={onSubmit}
 					onClearInput={onClearInput}
 					onHomeClick={onHomeClick}
+					onHelpClick={onOpenHelp}
 					onGoToResults={() => onTabChange('results')}
 				/>
 				<SheetTabs activeTab={activeTab} activeQuery={activeQuery} onTabChange={onTabChange} />
@@ -165,7 +147,7 @@ export default function DragSheet({
 				>
 					<GifPanel
 						items={recent}
-						emptyState={<div className="text-[48px] opacity-70" aria-hidden="true"><Clock size={56} /></div>}
+						emptyState={<StateMessage icon={Clock} title="아직 공유한 GIF가 없어요" message="GIF를 탭해서 공유하면 여기에 최근 10개가 남아요." />}
 						sheetOffset={sheetOffset}
 						isDragging={isDragging}
 						sendState={sendState}
@@ -176,7 +158,7 @@ export default function DragSheet({
 
 					<GifPanel
 						items={favorites}
-						emptyState={<div className="text-[48px] opacity-70" aria-hidden="true"><Star size={56} /></div>}
+						emptyState={<StateMessage icon={Star} title="즐겨찾기가 비어 있어요" message="GIF 모서리의 별을 누르면 여기에 모여요." />}
 						sheetOffset={sheetOffset}
 						isDragging={isDragging}
 						sendState={sendState}
@@ -185,7 +167,7 @@ export default function DragSheet({
 						onShare={(gif) => shareWithFeedback(gif)}
 						getAction={(gif) => ({
 							label: '즐겨찾기 해제',
-							icon: <Star size={16} />,
+							icon: <Star size={16} fill="currentColor" />,
 							active: true,
 							onClick: () => onToggleFavorite(gif),
 						})}
@@ -203,8 +185,8 @@ export default function DragSheet({
 						onHoverGif={onHoverGif}
 						onShare={(gif) => shareWithFeedback(gif, true)}
 						getAction={(gif) => ({
-							label: '즐겨찾기',
-							icon: <Star size={16} />,
+							label: isFavorite(gif.id) ? '즐겨찾기 해제' : '즐겨찾기',
+							icon: <Star size={16} fill={isFavorite(gif.id) ? 'currentColor' : 'none'} />,
 							active: isFavorite(gif.id),
 							onClick: () => onToggleFavorite(gif),
 						})}
@@ -217,18 +199,6 @@ export default function DragSheet({
 					/>
 				</motion.div>
 			</div>
-
-			{/* ── help tooltip ──────────────────────────────────────────────────── */}
-			{showHelp && (
-				<div
-					role="status"
-					className="fixed top-[90px] left-3 px-3 py-2.5 rounded-xl border border-black/10 bg-white/90 shadow text-lg text-[var(--ink)]"
-					onPointerEnter={() => setShowHelp(false)}
-				>
-					1. 한번 눌러 빠른 공유<br />
-					2. 꾹 눌러 이미지 원본 공유
-				</div>
-			)}
 
 			{isLoading && (
 				<div
